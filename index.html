@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>AIDS Student Habit Tracker + Analytics</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body {
+  font-family: 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  margin: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  color: #333;
+}
+
+.container {
+  background: white;
+  padding: 25px;
+  border-radius: 15px;
+  width: 460px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+}
+
+h2 { text-align: center; }
+
+.input-section {
+  display: flex;
+  gap: 10px;
+}
+
+input {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+
+button {
+  padding: 10px;
+  border: none;
+  border-radius: 8px;
+  background: #667eea;
+  color: white;
+  cursor: pointer;
+}
+
+button:hover { background: #5a67d8; }
+
+ul {
+  list-style: none;
+  padding: 0;
+  margin-top: 20px;
+}
+
+li {
+  background: #f7f7f7;
+  margin-bottom: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.habit-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.completed {
+  text-decoration: line-through;
+  color: gray;
+}
+
+.delete-btn { background: #e53e3e; }
+.delete-btn:hover { background: #c53030; }
+
+.analytics {
+  margin-top: 20px;
+}
+
+canvas { margin-top: 15px; }
+
+.small-btn {
+  margin-top: 10px;
+  width: 100%;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h2>🎯 Habit Tracker + Analytics</h2>
+
+  <div class="input-section">
+    <input type="text" id="habitInput" placeholder="Add new habit...">
+    <button onclick="addHabit()">Add</button>
+  </div>
+
+  <ul id="habitList"></ul>
+
+  <button class="small-btn" onclick="generateGraph()">📊 Show Progress</button>
+
+  <div class="analytics">
+    <canvas id="chart"></canvas>
+  </div>
+</div>
+
+<script>
+let habits = JSON.parse(localStorage.getItem('habits')) || [
+  {name: 'Practice Coding 💻', done: false},
+  {name: 'Revise DSA 📚', done: false},
+  {name: 'Work on Project 🚀', done: false},
+  {name: 'Read Research Paper 📄', done: false},
+  {name: 'Exercise 🏃', done: false}
+];
+
+function save() {
+  localStorage.setItem('habits', JSON.stringify(habits));
+}
+
+function render() {
+  const list = document.getElementById('habitList');
+  list.innerHTML = '';
+
+  habits.forEach((h, i) => {
+    const li = document.createElement('li');
+
+    const left = document.createElement('div');
+    left.className = 'habit-left';
+
+    const checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = h.done;
+    checkbox.onchange = () => toggle(i);
+
+    const span = document.createElement('span');
+    span.textContent = h.name;
+    if (h.done) span.classList.add('completed');
+
+    left.appendChild(checkbox);
+    left.appendChild(span);
+
+    const delBtn = document.createElement('button');
+    delBtn.textContent = 'Delete';
+    delBtn.className = 'delete-btn';
+    delBtn.onclick = () => removeHabit(i);
+
+    li.appendChild(left);
+    li.appendChild(delBtn);
+
+    list.appendChild(li);
+  });
+}
+
+function addHabit() {
+  const input = document.getElementById('habitInput');
+  const value = input.value.trim();
+
+  if (!value) return alert('Enter a habit');
+
+  habits.push({name: value, done: false});
+  input.value = '';
+
+  save();
+  render();
+}
+
+function toggle(i) {
+  habits[i].done = !habits[i].done;
+  save();
+  render();
+}
+
+function removeHabit(i) {
+  habits.splice(i, 1);
+  save();
+  render();
+}
+
+let chartInstance = null;
+
+function generateGraph() {
+  const done = habits.filter(h => h.done).length;
+  const notDone = habits.length - done;
+
+  const ctx = document.getElementById('chart').getContext('2d');
+
+  if (chartInstance) chartInstance.destroy();
+
+  chartInstance = new Chart(ctx, {
+    type: 'pie',
+    data: {
+      labels: ['Completed', 'Not Completed'],
+      datasets: [{
+        data: [done, notDone],
+        backgroundColor: ['#48bb78', '#f56565']
+      }]
+    }
+  });
+}
+
+render();
+</script>
+
+</body>
+</html>
